@@ -1664,9 +1664,17 @@ async function checkAuthentication(){
     return false;
   }
 
+  // Verify the role in the database; login alone does not grant Super Admin access.
+  const superCheck = await db.rpc("is_super_admin");
+  if(superCheck.error || superCheck.data !== true){
+    await db.auth.signOut();
+    window.location.replace("admin-login.html");
+    return false;
+  }
+
   $("currentUser").textContent =
     currentSession.user.email ||
-    "Authenticated user";
+    "Super Administrator";
 
   try{
 
