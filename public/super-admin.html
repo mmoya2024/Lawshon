@@ -1207,6 +1207,26 @@ tr:last-child td{
 
   </div>
 
+  <div class="card" style="margin:0 0 16px;padding:18px">
+    <h4 id="feeFormTitle" style="margin:0 0 12px">Add / update a fee</h4>
+    <form id="feeManageForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px">
+      <input id="feeName" placeholder="Fee / service name" required>
+      <select id="feeProgramme" name="programme"><option value="Driving">Driving</option><option value="Computer">Computer</option><option value="Other">Other</option></select>
+      <input id="feeAmount" type="number" min="0" step="0.01" placeholder="Amount (KES)" required>
+      <input id="feeCode" placeholder="Option code (e.g. B1)">
+      <input id="feeUnit" placeholder="Unit (course, piece, metre)">
+      <input id="feeType" placeholder="Course / service type">
+      <input id="feeDescription" placeholder="Description">
+      <label style="display:flex;align-items:center;gap:7px"><input id="feeQuantity" type="checkbox" style="width:auto"> Quantity based</label>
+      <label style="display:flex;align-items:center;gap:7px"><input id="feeActive" type="checkbox" checked style="width:auto"> Active / visible</label>
+      <div style="display:flex;gap:8px;align-items:center;grid-column:1/-1">
+        <button class="btn btn-green" type="submit" id="feeSaveBtn">Save fee</button>
+        <button class="btn btn-light" type="button" id="feeCancelBtn">Clear</button>
+        <span id="feeFormStatus" style="font-size:12px;color:#64748b"></span>
+      </div>
+    </form>
+  </div>
+
   <div class="table-wrap">
 
     <div id="feesTable">
@@ -2347,7 +2367,8 @@ async function loadRecentEnrolments(){
         "Programme",
         "Start",
         "Expected End",
-        "Status"
+        "Status",
+        "Manage"
       ],
 
       data.map(r => [
@@ -3363,6 +3384,7 @@ Type DELETE to continue:`
       }
 
       await loadDashboard();
+  startFeeRealtime();
 
     }catch(err){
 
@@ -3593,13 +3615,96 @@ async function loadFees(){
             f.is_active
               ? "active"
               : "inactive"
-          )
+          ),
+          '<button class="btn btn-light" type="button" data-fee-edit="'+f.id+'">Edit</button> '+
+          '<button class="btn btn-red" type="button" data-fee-toggle="'+f.id+'" data-active="'+(f.is_active?'1':'0')+'">'+(f.is_active?'Deactivate':'Activate')+'</button>'
 
         ];
 
       })
 
     );
+}
+
+/* ============================================================
+   FEE MANAGEMENT — Super Admin only
+============================================================ */
+let editingFeeId = null;
+function resetFeeForm(){
+  editingFeeId=null;
+  $("feeManageForm").reset();
+  $("feeActive").checked=true;
+  $("feeFormTitle").textContent="Add / update a fee";
+  $("feeSaveBtn").textContent="Save fee";
+  $("feeFormStatus").textContent="";
+}
+$("feeManageForm").addEventListener("submit", async (event)=>{
+  event.preventDefault();
+  const payload={
+    name:$("feeName").value.trim(),
+    programme:$("feeProgramme").value,
+    amount:Number($("feeAmount").value),
+    option_code:$("feeCode").value.trim()||null,
+    unit:$("feeUnit").value.trim()||null,
+    course_type:$("feeType").value.trim()||null,
+    description:$("feeDescription").value.trim()||null,
+    quantity_based:$("feeQuantity").checked,
+    is_active:$("feeActive").checked
+  };
+  if(!payload.name || !Number.isFinite(payload.amount) || payload.amount<0){showAlert("Enter a valid fee name and amount.","error");return;}
+  const button=$("feeSaveBtn");button.disabled=true;
+  try{
+    const result=editingFeeId
+      ? await db.from("fee_structures").update(payload).eq("id",editingFeeId)
+      : await db.from("fee_structures").insert(payload);
+    if(result.error) throw result.error;
+    showAlert(editingFeeId?"Fee updated successfully.":"Fee added successfully.","success");
+    resetFeeForm();await loadFees();
+  }catch(error){showAlert("Could not save fee: "+(error.message||error),"error");}
+  finally{button.disabled=false;}
+});
+$("feeCancelBtn").addEventListener("click",resetFeeForm);
+$("feesTable").addEventListener("click",async(event)=>{
+  const edit=event.target.closest("[data-fee-edit]");
+  const toggle=event.target.closest("[data-fee-toggle]");
+  if(edit){
+    try{
+      const {data,error}=await db.from("fee_structures").select("*").eq("id",edit.dataset.feeEdit).single();
+      if(error)throw error;
+      editingFeeId=data.id;
+      $("feeName").value=data.name||"";
+      $("feeProgramme").value=data.programme||"Other";
+      $("feeAmount").value=data.amount??0;
+      $("feeCode").value=data.option_code||"";
+      $("feeUnit").value=data.unit||"";
+      $("feeType").value=data.course_type||"";
+      $("feeDescription").value=data.description||"";
+      $("feeQuantity").checked=!!data.quantity_based;
+      $("feeActive").checked=!!data.is_active;
+      $("feeFormTitle").textContent="Edit fee: "+data.name;
+      $("feeSaveBtn").textContent="Update fee";
+      $("feeManageForm").scrollIntoView({behavior:"smooth",block:"center"});
+    }catch(error){showAlert("Could not load fee: "+(error.message||error),"error");}
+  }
+  if(toggle){
+    const active=toggle.dataset.active==="1";
+    toggle.disabled=true;
+    try{
+      const {error}=await db.from("fee_structures").update({is_active:!active}).eq("id",toggle.dataset.feeToggle);
+      if(error)throw error;
+      await loadFees();showAlert(active?"Fee deactivated.":"Fee activated.","success");
+    }catch(error){showAlert("Could not change fee status: "+(error.message||error),"error");}
+    finally{toggle.disabled=false;}
+  }
+});
+/* Realtime updates from other authorised sessions; polling is a fallback. */
+let feeRealtimeChannel=null;
+function startFeeRealtime(){
+  if(feeRealtimeChannel || !db?.channel)return;
+  feeRealtimeChannel=db.channel("super-admin-fee-structures")
+    .on("postgres_changes",{event:"*",schema:"public",table:"fee_structures"},()=>{loadFees().catch(console.error);window.dispatchEvent(new CustomEvent("lashawn:fees-updated"));})
+    .subscribe();
+  window.setInterval(()=>{if(document.visibilityState==="visible" && $("fees").classList.contains("active"))loadFees().catch(console.error);},30000);
 }
 
 /* ============================================================
