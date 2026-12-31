@@ -1178,7 +1178,7 @@ tr:last-child td{
     <div class="toolbar">
 
       <select
-        id="feeProgramme"
+        id="feeProgrammeFilter"
         onchange="run(loadFees)"
       >
 
@@ -3415,7 +3415,7 @@ async function loadFees(){
     );
 
   const programme =
-    $("feeProgramme").value;
+    $("feeProgrammeFilter").value;
 
   let q =
     db
