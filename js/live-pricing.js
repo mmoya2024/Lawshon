@@ -4,7 +4,7 @@
   const URL='https://qjfinbftcserrjiedduf.supabase.co';
   const KEY='sb_publishable_tzXXoqZwC2SXZwhS8km2FQ_pNQcuCW5';
   if(!window.supabase?.createClient)return;
-  const db=window.supabase.createClient(URL,KEY);
+  const db=window.LashawnDB || window.supabase.createClient(URL,KEY);
   const money=n=>'KSh '+Number(n||0).toLocaleString('en-KE');
   async function refresh(){
     const {data,error}=await db.from('fee_structures')
@@ -16,7 +16,7 @@
       if(fee)el.textContent=money(fee.amount)+(el.dataset.feeSuffix||'');
     });
   }
-  refresh().catch(e=>console.warn('Public live prices unavailable; showing published fallback prices.',e));
+  refresh().catch(e=>console.warn('Public live prices unavailable; check fee_structures SELECT policy and option_code values.',e));
   db.channel('public-live-fee-prices')
     .on('postgres_changes',{event:'*',schema:'public',table:'fee_structures'},()=>refresh().catch(console.error))
     .subscribe();
