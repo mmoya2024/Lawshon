@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Office Console — Lashawn Driving & Computer College</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root{
     --navy:#0f2d52; --navy2:#163a68; --gold:#d4a017; --bg:#f6f7f9; --card:#ffffff;
@@ -245,6 +246,46 @@
     o.value = k; o.textContent = coursePrices[k].label + ' — KSh ' + coursePrices[k].price.toLocaleString();
     courseSelect.appendChild(o);
   });
+
+  // ---------- Live fee sync from Super Admin ---------- 
+  var pricingDb = window.supabase && window.supabase.createClient(
+    'https://qjfinbftcserrjiedduf.supabase.co',
+    'sb_publishable_tzXXoqZwC2SXZwhS8km2FQ_pNQcuCW5'
+  );
+  function rebuildPriceOptions(select, prices){
+    var selected=select.value;
+    select.innerHTML='';
+    Object.keys(prices).forEach(function(k){
+      var o=document.createElement('option');
+      o.value=k;o.textContent=prices[k].label+' — KSh '+Number(prices[k].price).toLocaleString();
+      select.appendChild(o);
+    });
+    if(selected && prices[selected])select.value=selected;
+  }
+  async function syncManagedFees(){
+    if(!pricingDb)return;
+    var result=await pricingDb.from('fee_structures')
+      .select('name,programme,amount,option_code,is_active')
+      .eq('is_active',true);
+    if(result.error)throw result.error;
+    (result.data||[]).forEach(function(fee){
+      var code=String(fee.option_code||'').trim();
+      if(!code)return;
+      if(drivingPrices[code])drivingPrices[code].price=Number(fee.amount);
+      if(coursePrices[code])coursePrices[code].price=Number(fee.amount);
+    });
+    rebuildPriceOptions(drivingSelect,drivingPrices);
+    rebuildPriceOptions(courseSelect,coursePrices);
+    updateSummary();
+  }
+  if(pricingDb){
+    syncManagedFees().catch(function(e){console.warn('Managed fees unavailable; using configured fallback prices.',e);});
+    pricingDb.channel('enrolment-live-fees')
+      .on('postgres_changes',{event:'*',schema:'public',table:'fee_structures'},function(){
+        syncManagedFees().catch(console.error);
+      }).subscribe();
+    window.setInterval(function(){if(document.visibilityState==='visible')syncManagedFees().catch(console.error);},30000);
+  }
 
   // ---------- Service tab switching ----------
   var serviceTabs = document.querySelectorAll('.service-tabs button');
