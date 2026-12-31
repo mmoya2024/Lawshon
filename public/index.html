@@ -59,10 +59,10 @@
 <div class="text-center mt-3"><a class="btn" href="printing.html">Explore Printing Services</a></div></div></section>
 
 <section><h2>Popular Courses</h2><div class="grid">
-<a class="card-link" href="courses-ntsa.html"><div class="card"><h3>B1 Automatic — Full Course</h3><p>Age 18+ · plus NTSA fee KSh 2,450</p><div class="price">KSh 14,500</div></div></a>
-<a class="card-link" href="courses-ntsa.html"><div class="card"><h3>A2 Motorbike — Full Course</h3><p>Age 18+ · plus NTSA fee KSh 2,450</p><div class="price">KSh 6,500</div></div></a>
-<a class="card-link" href="computer.html"><div class="card"><h3>Computer Package</h3><p>1 month · intake in progress</p><div class="price">KSh 3,500</div></div></a>
-<a class="card-link" href="printing.html#rates"><div class="card"><h3>T-Shirt Printing</h3><p>Per piece</p><div class="price">KSh 200</div></div></a></div></section>
+<a class="card-link" href="courses-ntsa.html"><div class="card"><h3>B1 Automatic — Full Course</h3><p>Age 18+ · plus NTSA fee KSh 2,450</p><div class="price" data-fee-code="B1">KSh 14,500</div></div></a>
+<a class="card-link" href="courses-ntsa.html"><div class="card"><h3>A2 Motorbike — Full Course</h3><p>Age 18+ · plus NTSA fee KSh 2,450</p><div class="price" data-fee-code="A2">KSh 6,500</div></div></a>
+<a class="card-link" href="computer.html"><div class="card"><h3>Computer Package</h3><p>1 month · intake in progress</p><div class="price" data-fee-code="COMPUTER">KSh 3,500</div></div></a>
+<a class="card-link" href="printing.html#rates"><div class="card"><h3>T-Shirt Printing</h3><p>Per piece</p><div class="price" data-fee-code="TSHIRT">KSh 200</div></div></a></div></section>
 
 <section class="alt"><div><h2>What Clients Say</h2><div class="grid"><div class="card"><p style="font-style:italic">"I went from never driving to passing my test on the first try. The instructors were so patient."</p><div class="text-muted" style="font-weight:600;font-size:.9rem;margin-top:.6rem">— Former Driving Student</div></div><div class="card"><p style="font-style:italic">"The computer course finally made me comfortable using a laptop for work."</p><div class="text-muted" style="font-weight:600;font-size:.9rem;margin-top:.6rem">— Computer Student</div></div><div class="card"><p style="font-style:italic">"They handled our branding — logo, T-shirts and banner — all under one roof."</p><div class="text-muted" style="font-weight:600;font-size:.9rem;margin-top:.6rem">— Business Client</div></div></div></div></section>
 
@@ -166,5 +166,7 @@
   }
 })();
 </script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/live-pricing.js"></script>
 </body>
 </html>
