@@ -694,42 +694,52 @@ function setStatus(text,cls){
   $("dbStatus").className = "db-status " + (cls || "");
 }
 
-function isStaff(u){
-  const a = u?.app_metadata || {};
-  const m = u?.user_metadata || {};
-  const role = a.role || m.role || "";
-  const type = a.account_type || m.account_type || "";
-  return (
-    ["admin","staff"].includes(role) ||
-    ["admin","staff"].includes(type) ||
-    m.office_role === "Office Admin"
-  );
-}
-
 async function guard(){
   if(!DB){ setStatus("● Supabase unavailable","bad"); return false; }
   const { data:{session}, error } = await DB.auth.getSession();
   if(error){ setStatus("● Authentication error","bad"); return false; }
-  if(!session){ location.href = "login.html"; return false; }
+  if(!session){ location.replace("login.html"); return false; }
 
   const u = session.user;
   window.__lashawnSessionUserId = u.id;
-  if(!isStaff(u)){ setStatus("● Office Admin access required","bad"); return false; }
+  const sr = await DB.from("staff")
+    .select("id,staff_number,first_name,last_name,email,role,branch_id,is_active")
+    .eq("auth_user_id",u.id).maybeSingle();
+  if(sr.error){
+    setStatus("● Staff access check failed: " + sr.error.message,"bad");
+    return false;
+  }
+  if(!sr.data || sr.data.is_active !== true){
+    await DB.auth.signOut();
+    location.replace("login.html");
+    return false;
+  }
 
-  CURRENT_USER_EMAIL = u.email || "";
+  const staff = sr.data;
+  const role = String(staff.role || "").toUpperCase();
+  window.__lashawnStaffId = staff.id;
+  window.__lashawnStaff = staff;
+  if(role === "SUPER_ADMIN"){
+    location.replace("super-admin.html");
+    return false;
+  }
+  const allowed = ["ADMIN","BRANCH_MANAGER","RECEPTIONIST","FINANCE","INSTRUCTOR",
+    "PRINTING_OPERATOR","COMPUTER_TRAINER","AUDITOR","STAFF"];
+  if(!allowed.includes(role)){
+    await DB.auth.signOut();
+    setStatus("● Office Admin access required","bad");
+    location.replace("login.html");
+    return false;
+  }
+
+  CURRENT_USER_EMAIL = staff.email || u.email || "";
   $("adminEmail").textContent = CURRENT_USER_EMAIL;
-  $("adminName").textContent = u.user_metadata?.full_name || u.user_metadata?.office_role || "Office Admin";
-
+  $("adminName").textContent = [staff.first_name,staff.last_name].filter(Boolean).join(" ") || "Office Admin";
   await loadOfficeBranch();
-
   try{
-    const sr = await DB.from("staff").select("id").eq("auth_user_id",u.id).eq("is_active",true).maybeSingle();
-    if(!sr.error && sr.data) window.__lashawnStaffId = sr.data.id;
-  }catch(e){ console.warn("Staff identity lookup skipped:",e); }
-
-  try{ IS_SUPER = (await DB.rpc("is_super_admin")).data === true; }
-  catch(_){ IS_SUPER = false; }
-
+    const superCheck = await DB.rpc("is_super_admin");
+    IS_SUPER = !superCheck.error && superCheck.data === true;
+  }catch(_){ IS_SUPER = false; }
   setStatus("● Connected to Supabase","ok");
   return true;
 }
