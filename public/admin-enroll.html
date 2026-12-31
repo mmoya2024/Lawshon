@@ -228,6 +228,8 @@
     G_ENDORSEMENT:{label:'G — Special Professional (Endorsement)',price:15000}, REFRESH_FULL:{label:'Refresher Course (Full)',price:10000}, EXTRA_LESSON:{label:'Extra Lesson',price:500}
   };
   var coursePrices = { COMPUTER:{label:'Computer Package',price:3500} };
+  var defaultDrivingPrices=JSON.parse(JSON.stringify(drivingPrices));
+  var defaultCoursePrices=JSON.parse(JSON.stringify(coursePrices));
   var printingPrices = { bw: 10, color: 30 };
 
   var drivingSelect = document.getElementById('drivingClass');
@@ -264,6 +266,8 @@
       .select('name,programme,amount,option_code,is_active')
       .eq('is_active',true);
     if(result.error)throw result.error;
+    Object.keys(drivingPrices).forEach(function(code){drivingPrices[code].price=defaultDrivingPrices[code].price;});
+    Object.keys(coursePrices).forEach(function(code){coursePrices[code].price=defaultCoursePrices[code].price;});
     (result.data||[]).forEach(function(fee){
       var code=String(fee.option_code||'').trim().toUpperCase();
       var programme=String(fee.programme||'').trim().toUpperCase();
