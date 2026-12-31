@@ -1211,7 +1211,7 @@ tr:last-child td{
     <h4 id="feeFormTitle" style="margin:0 0 12px">Add / update a fee</h4>
     <form id="feeManageForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px">
       <input id="feeName" placeholder="Fee / service name" required>
-      <select id="feeProgramme" name="programme"><option value="Driving">Driving</option><option value="Computer">Computer</option><option value="Other">Other</option></select>
+      <select id="feeProgramme" name="programme" required><option value="Driving" selected>Driving</option><option value="Computer">Computer</option></select>
       <input id="feeAmount" type="number" min="0" step="0.01" placeholder="Amount (KES)" required>
       <input id="feeCode" placeholder="Option code (e.g. B1)">
       <input id="feeUnit" placeholder="Unit (course, piece, metre)">
@@ -3642,7 +3642,7 @@ $("feeManageForm").addEventListener("submit", async (event)=>{
   event.preventDefault();
   const payload={
     name:$("feeName").value.trim(),
-    programme:$("feeProgramme").value,
+    programme:($("feeProgramme").value||"Driving").trim(),
     amount:Number($("feeAmount").value),
     option_code:$("feeCode").value.trim()||null,
     unit:$("feeUnit").value.trim()||null,
@@ -3651,7 +3651,7 @@ $("feeManageForm").addEventListener("submit", async (event)=>{
     quantity_based:$("feeQuantity").checked,
     is_active:$("feeActive").checked
   };
-  if(!payload.name || !Number.isFinite(payload.amount) || payload.amount<0){showAlert("Enter a valid fee name and amount.","error");return;}
+  if(!payload.programme || !payload.name || !Number.isFinite(payload.amount) || payload.amount<0){showAlert("Enter a valid fee name and amount.","error");return;}
   const button=$("feeSaveBtn");button.disabled=true;
   try{
     const result=editingFeeId
@@ -3673,7 +3673,7 @@ $("feesTable").addEventListener("click",async(event)=>{
       if(error)throw error;
       editingFeeId=data.id;
       $("feeName").value=data.name||"";
-      $("feeProgramme").value=data.programme||"Other";
+      $("feeProgramme").value=(data.programme==="Computer"?"Computer":"Driving");
       $("feeAmount").value=data.amount??0;
       $("feeCode").value=data.option_code||"";
       $("feeUnit").value=data.unit||"";
