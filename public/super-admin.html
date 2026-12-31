@@ -1186,11 +1186,11 @@ tr:last-child td{
           All programmes
         </option>
 
-        <option value="Driving">
+        <option value="DRIVING">
           Driving
         </option>
 
-        <option value="Computer">
+        <option value="COMPUTER">
           Computer
         </option>
 
@@ -1213,7 +1213,7 @@ tr:last-child td{
       <input id="feeName" placeholder="Fee / service name" required>
       <select id="feeProgramme" name="programme" required><option value="DRIVING" selected>Driving</option><option value="COMPUTER">Computer</option></select>
       <input id="feeAmount" type="number" min="0" step="0.01" placeholder="Amount (KES)" required>
-      <input id="feeCode" placeholder="Option code (e.g. B1)">
+      <input id="feeCode" placeholder="Option code (e.g. B1, A3_HALF, COMPUTER)">
       <input id="feeUnit" placeholder="Unit (course, piece, metre)">
       <input id="feeType" placeholder="Course / service type">
       <input id="feeDescription" placeholder="Description">
@@ -3414,7 +3414,7 @@ async function loadFees(){
     );
 
   const programme =
-    $("feeProgrammeFilter").value;
+    String($("feeProgrammeFilter").value || "").trim().toUpperCase();
 
   let q =
     db
@@ -3659,6 +3659,7 @@ $("feeManageForm").addEventListener("submit", async (event)=>{
       : await db.from("fee_structures").insert(payload);
     if(result.error) throw result.error;
     showAlert(editingFeeId?"Fee updated successfully.":"Fee added successfully.","success");
+    window.dispatchEvent(new CustomEvent("lashawn:fees-updated"));
     resetFeeForm();await loadFees();
   }catch(error){showAlert("Could not save fee: "+(error.message||error),"error");}
   finally{button.disabled=false;}
@@ -3692,7 +3693,7 @@ $("feesTable").addEventListener("click",async(event)=>{
     try{
       const {error}=await db.from("fee_structures").update({is_active:!active}).eq("id",toggle.dataset.feeToggle);
       if(error)throw error;
-      await loadFees();showAlert(active?"Fee deactivated.":"Fee activated.","success");
+      await loadFees();window.dispatchEvent(new CustomEvent("lashawn:fees-updated"));showAlert(active?"Fee deactivated.":"Fee activated.","success");
     }catch(error){showAlert("Could not change fee status: "+(error.message||error),"error");}
     finally{toggle.disabled=false;}
   }
