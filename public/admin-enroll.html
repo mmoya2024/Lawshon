@@ -218,20 +218,16 @@
 
   // ---------- Pricing (mirrors Super Admin > Services & Pricing; wire both to one backend to keep in sync) ----------
   var drivingPrices = {
-    A2:{label:'A2 — Motorcycle',price:7500}, A3:{label:'A3 — Motorcycle, Professional',price:9000},
-    B1:{label:'B1 — Automatic Saloon Car',price:10000}, B2:{label:'B2 — Manual Saloon Car',price:12000},
-    B3:{label:'B3 — Light Vehicle, Professional',price:14000}, C1:{label:'C1 — Light Truck, Professional',price:16500},
-    C:{label:'C — Medium/Heavy Truck',price:19000}, D1:{label:'D1 — Van (PSV)',price:18000},
-    D2:{label:'D2 — Minibus (PSV)',price:21000}, D3:{label:'D3 — Bus (PSV)',price:24000},
-    CE:{label:'CE — Heavy Commercial/Trailer',price:28000}, G:{label:'G — Plant & Equipment',price:16500}
+    A2:{label:'A2 — Motorcycle (Full Course)',price:6500}, A3_HALF:{label:'A3 — Tuktuk (Half Course)',price:3000},
+    B1:{label:'B1 — Automatic (Full Course)',price:14500}, B2_HALF:{label:'B2 — Manual (Half Course)',price:7000},
+    C1_ENDORSEMENT:{label:'C1 — Light Truck (Endorsement)',price:10500}, C_HALF:{label:'C — Medium Truck (Half Course)',price:7600},
+    CE_ENDORSEMENT:{label:'CE — Trailer (Endorsement)',price:26000}, CE_HALF:{label:'CE — Trailer (Half Course)',price:15000},
+    D1_ENDORSEMENT:{label:'D1 — Van (Endorsement)',price:11500}, D1_HALF:{label:'D1 — Van (Half Course)',price:8500},
+    D2_ENDORSEMENT:{label:'D2 — Mini-bus (Endorsement)',price:18500}, D2_HALF:{label:'D2 — Mini-bus (Half Course)',price:10000},
+    D3_ENDORSEMENT:{label:'D3 — Bus (Endorsement)',price:26500}, D3_HALF:{label:'D3 — Bus (Half Course)',price:15000},
+    G_ENDORSEMENT:{label:'G — Special Professional (Endorsement)',price:15000}, REFRESH_FULL:{label:'Refresher Course (Full)',price:10000}, EXTRA_LESSON:{label:'Extra Lesson',price:500}
   };
-  var coursePrices = {
-    computerBasics:{label:'Computer Basics',price:15000},
-    webDesign:{label:'Web Design Fundamentals',price:30000},
-    defensiveDriving:{label:'Defensive Driving (1-day)',price:8000},
-    refresher:{label:'Refresher Course (5 lessons)',price:2500},
-    instructor:{label:'Driving School Instructor Course',price:30000}
-  };
+  var coursePrices = { COMPUTER:{label:'Computer Package',price:3500} };
   var printingPrices = { bw: 10, color: 30 };
 
   var drivingSelect = document.getElementById('drivingClass');
@@ -269,10 +265,11 @@
       .eq('is_active',true);
     if(result.error)throw result.error;
     (result.data||[]).forEach(function(fee){
-      var code=String(fee.option_code||'').trim();
+      var code=String(fee.option_code||'').trim().toUpperCase();
+      var programme=String(fee.programme||'').trim().toUpperCase();
       if(!code)return;
-      if(drivingPrices[code])drivingPrices[code].price=Number(fee.amount);
-      if(coursePrices[code])coursePrices[code].price=Number(fee.amount);
+      if(programme==='DRIVING' && drivingPrices[code])drivingPrices[code].price=Number(fee.amount);
+      if(programme==='COMPUTER' && coursePrices[code])coursePrices[code].price=Number(fee.amount);
     });
     rebuildPriceOptions(drivingSelect,drivingPrices);
     rebuildPriceOptions(courseSelect,coursePrices);
@@ -284,6 +281,7 @@
       .on('postgres_changes',{event:'*',schema:'public',table:'fee_structures'},function(){
         syncManagedFees().catch(console.error);
       }).subscribe();
+    window.addEventListener('lashawn:fees-updated',function(){syncManagedFees().catch(console.error);});
     window.setInterval(function(){if(document.visibilityState==='visible')syncManagedFees().catch(console.error);},30000);
   }
 
