@@ -3384,7 +3384,6 @@ Type DELETE to continue:`
       }
 
       await loadDashboard();
-  startFeeRealtime();
 
     }catch(err){
 
@@ -3867,6 +3866,7 @@ async function startDashboard(){
     await loadBranches();
 
     await loadDashboard();
+    startFeeRealtime();
 
   }catch(e){
 
